@@ -1,6 +1,6 @@
 # Irestrem
 
-**Version 2.0.1** &nbsp;|&nbsp; macOS (Apple Silicon) &nbsp;|&nbsp; MIT License
+**Version 2.0.2** &nbsp;|&nbsp; macOS (Apple Silicon) &nbsp;|&nbsp; MIT License
 
 Two separate tools:
 
@@ -37,7 +37,29 @@ Irestrem lives in the menu bar. It measures screen distance, blinking and postur
 
 Distance is approximate until you calibrate at 60 cm. Posture tracking needs that calibration too. Irestrem is a habit helper, not a medical device.
 
-### Run and build
+### Install
+
+**[Download Irestrem for Mac](https://github.com/sebeLonn/Irestrem/releases/latest)** (Apple Silicon, macOS 15 or later)
+
+1. Open the downloaded `.dmg` file and drag Irestrem to Applications.
+2. Open Irestrem. macOS blocks it the first time, because the app is not notarised through a paid Apple account. Close the message.
+3. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**, then **Open**. You do this once per download.
+4. Allow the camera and click **Calibrate**.
+
+After an update, macOS may ask for the camera again.
+
+### Kurulum (Türkçe)
+
+**[Mac için Irestrem'i indir](https://github.com/sebeLonn/Irestrem/releases/latest)** (Apple Silicon, macOS 15 veya üstü)
+
+1. İndirdiğin `.dmg` dosyasını aç ve Irestrem'i Applications (Uygulamalar) klasörüne sürükle.
+2. Irestrem'i aç. Uygulama Apple'a ücretli kayıtla onaylatılmadığı için macOS ilk seferde engeller. Uyarıyı kapat.
+3. **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde aşağı kaydır, **Yine de Aç** düğmesine, ardından **Aç** düğmesine bas. Bunu her indirmede bir kez yaparsın.
+4. Kamera iznini ver ve **Kalibre et** düğmesine bas.
+
+Güncellemeden sonra macOS kamera iznini yeniden sorabilir.
+
+### Run from source
 
 You need a Mac with Apple Silicon and Python 3. Version 2.0 was built and tested with Python 3.14.
 
@@ -48,11 +70,8 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python main.py                 # run
 .venv/bin/python -m pytest               # test
-QT_QPA_PLATFORM=offscreen .venv/bin/python tools/make_icon.py
-.venv/bin/pyinstaller irestrem.spec --noconfirm --distpath dist/v2   # build dist/v2/Irestrem.app
+tools/build_release.sh                   # build dist/release/Irestrem-<version>.dmg
 ```
-
-The app is not notarised. On another Mac, macOS blocks the first launch until it is allowed in System Settings > Privacy & Security.
 
 ### Where data lives
 
@@ -139,7 +158,7 @@ irestrem/            Eye health app
   mac.py             Menu bar, sounds, full-screen level
   ui/                Theme, widgets, windows, break screen
 student/, teacher/   Attention Monitor
-tools/make_icon.py   Draws the app icon
+tools/               Icon, release build and its checks
 irestrem.spec        App build configuration
 tests/               Tests for both tools
 ```
@@ -162,4 +181,4 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history. Version 1.2 is av
 
 ## License
 
-MIT License, see [LICENSE](LICENSE). `irestrem/assets/face_landmarker.task` is the Face Landmarker model from [Google MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker).
+MIT License, see [LICENSE](LICENSE). `irestrem/assets/face_landmarker.task` is the Face Landmarker model from [Google MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker). The app includes Qt for Python under the LGPL, see [licenses/Qt](licenses/Qt/README.txt). All license texts are inside the app under `Contents/Resources/licenses`.

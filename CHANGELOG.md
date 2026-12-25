@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ---
 
+## [2.0.2] — 2026-12-25
+
+- First ready-made download: a `.dmg` for Apple Silicon Macs with macOS 15 or later.
+- The build uses library versions that run on macOS 15, and checks this automatically.
+- License texts ship inside the app.
+
+---
+
 ## [2.0.1] — 2026-12-25
 
 - Fixed a crash on first launch, right after answering the camera permission question.

@@ -1,0 +1,24 @@
+TÜRKÇE
+
+1. Irestrem'i Applications (Uygulamalar) klasörüne sürükle.
+2. Uygulamalar klasöründen Irestrem'i aç. macOS engellerse uyarıyı kapat.
+3. Sistem Ayarları > Gizlilik ve Güvenlik bölümünü aç, sayfayı aşağı kaydır
+   ve Irestrem için "Yine de Aç" düğmesine bas.
+4. Uyarı yeniden çıkınca "Aç" de. Bu yalnızca ilk açılışta gerekir.
+5. Kamera iznini ver ve uygulamada "Kalibre et" düğmesine bas.
+
+macOS bu uyarıyı, uygulama Apple'a ücretli kayıtla onaylatılmadığı için gösterir.
+Yalnızca github.com/sebeLonn/Irestrem adresinden indirdiğin sürümü aç.
+
+
+ENGLISH
+
+1. Drag Irestrem to the Applications folder.
+2. Open Irestrem from Applications. If macOS blocks it, close the message.
+3. Open System Settings > Privacy & Security, scroll down and click
+   "Open Anyway" for Irestrem.
+4. When the message returns, click "Open". This is needed only once.
+5. Allow the camera, then click "Calibrate" in the app.
+
+macOS shows this because the app is not notarised through a paid Apple account.
+Only open a copy you downloaded from github.com/sebeLonn/Irestrem.
