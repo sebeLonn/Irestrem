@@ -1,59 +1,68 @@
 # Irestrem
 
-**Version 1.2** &nbsp;|&nbsp; macOS &nbsp;|&nbsp; Python 3.9+ &nbsp;|&nbsp; MIT License
+**Version 2.0.1** &nbsp;|&nbsp; macOS (Apple Silicon) &nbsp;|&nbsp; MIT License
 
-A macOS toolkit with two complementary tools for healthier, more focused screen use:
+Two separate tools:
 
-1. **Eye Strain Prevention** — monitors how close you sit to your screen and schedules 20-20-20 eye breaks automatically
-2. **Attention Monitor** — lets a teacher see at a glance which students are paying attention during an online class session
+1. **Irestrem** (`irestrem/`): measures how you sit at the screen and gives your eyes a break in time
+2. **Attention Monitor** (`student/`, `teacher/`): classroom attention tracking, still at version 1.2
 
 ---
 
-## Part 1 — Eye Strain Prevention
+## Part 1: Irestrem, eye health
 
-Irestrem uses your Mac's built-in camera to measure the distance between your face and the display in real time. It adapts the frequency of eye-rest reminders based on how close you are sitting, so the harder you're working the better it looks after you.
+Irestrem lives in the menu bar. It measures screen distance, blinking and posture with the Mac's camera and schedules 20-20-20 breaks: every 20 minutes, look 6 metres away for 20 seconds. The interface is in Turkish and English.
 
-### Features
+<img src="docs/screenshots/today.png" width="720" alt="Today: an iris that fills until the next break, with distance, blinking and posture beside it">
 
-- **Real-time distance detection** — face detection via OpenCV; distance estimated using the pinhole camera model
-- **Dynamic break intervals** — shorter breaks when you're too close, longer when your posture is good
-- **Live camera preview** — colour-coded bounding box (red → orange → green → blue) shows your status at a glance
-- **Eye break pop-up** — full-screen reminder with a 20-second countdown when a break is due
-- **macOS menu bar countdown** — `👁 MM:SS` timer lives in your status bar so you never lose track
-- **System notifications** — native macOS notification with sound when each break is triggered
-- **Session statistics** — duration, breaks taken, and dominant posture for the current session
-- **One-click calibration** — improve accuracy for your specific webcam at a known 60 cm reference distance
+<p>
+<img src="docs/screenshots/history.png" width="355" alt="History: seven days of screen time as bars and a table">
+<img src="docs/screenshots/break.png" width="355" alt="Full-screen break with a 20 second countdown">
+</p>
 
-### The 20-20-20 Rule
+*Screenshots show sample data.*
 
-> Every **20 minutes**, look at something **20 feet (6 m) away** for **20 seconds**.
+- **Breaks follow eye load.** Every second at the screen adds load, and sitting closer adds it faster. Leaning in for a moment does not trigger a break. Leaving the desk stops the clock, and a minute away counts as a break.
+- **Distance, blinking and posture** come from MediaPipe Face Landmarker, 16 times a second.
+- **History** for each day and week: screen time, breaks, distance and blinking.
+- **Gentle hints** when you sit too close, blink rarely or slouch for a while.
+- **Works without a camera** as a plain break timer.
 
-Irestrem adapts this rule to your actual screen distance:
+| Distance | Break after (20 min setting) |
+|----------|------------------------------|
+| Under 40 cm | 8 min |
+| 40 to 55 cm | 12 min |
+| 55 to 80 cm | 20 min |
+| Over 80 cm | 25 min |
 
-| Status | Distance | Break Every |
-|--------|----------|-------------|
-| Too Close | < 40 cm | 8 minutes |
-| Close | 40 – 55 cm | 12 minutes |
-| Good | 55 – 80 cm | 20 minutes |
-| Far | > 80 cm | 25 minutes |
+Distance is approximate until you calibrate at 60 cm. Posture tracking needs that calibration too. Irestrem is a habit helper, not a medical device.
 
-### Usage
+### Run and build
 
-**Option A — Launch as a macOS app (recommended)**
-
-Double-click `Irestrem.app`.
-
-> **First launch only:** Right-click → **Open** → **Open** to bypass the Gatekeeper warning (app is unsigned).
-
-**Option B — Terminal**
+You need a Mac with Apple Silicon and Python 3. Version 2.0 was built and tested with Python 3.14.
 
 ```bash
-python3 main.py
+git clone https://github.com/sebeLonn/Irestrem.git
+cd Irestrem
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python main.py                 # run
+.venv/bin/python -m pytest               # test
+QT_QPA_PLATFORM=offscreen .venv/bin/python tools/make_icon.py
+.venv/bin/pyinstaller irestrem.spec --noconfirm --distpath dist/v2   # build dist/v2/Irestrem.app
 ```
+
+The app is not notarised. On another Mac, macOS blocks the first launch until it is allowed in System Settings > Privacy & Security.
+
+### Where data lives
+
+`~/Library/Application Support/Irestrem/` holds `settings.json` and `history.sqlite3`. Only numbers are stored. Video is processed in memory and never saved or sent.
 
 ---
 
-## Part 2 — Attention Monitor
+## Part 2: Attention Monitor
+
+> **Prototype, not ready for real classes.** The server has no login: anyone who knows its address can read or clear the student list. Attention tracking in schools may also be restricted where you live, so check local rules first.
 
 A lightweight classroom attention tracking system that works alongside any video conferencing app (Zoom, Google Meet, Microsoft Teams). Students run a small app that watches the webcam locally; the teacher sees a live dashboard showing each student's gaze status. No video is ever transmitted — only a tiny JSON status update every 2 seconds.
 
@@ -64,7 +73,7 @@ The system is split into two separate packages so students only receive what the
 ```
 Student machine                       Cloud (Railway)           Teacher machine
 ───────────────                       ───────────────           ───────────────
-Webcam → AttentionMonitor             attention_server          TeacherDashboard.app
+Webcam → student_client.py            attention_server          teacher_app.py
   │  (OpenCV face + eye detection)    (HTTPS, always on)    ┌── Enter server URL
   │  gaze_status, attention_score           │  GET /students │   on launch
   └──── POST /update (JSON, HTTPS) ────────►│               ─┘
@@ -80,33 +89,31 @@ Webcam → AttentionMonitor             attention_server          TeacherDashboa
 | `looking_away` | Face visible but head turned | Orange |
 | `absent` | No face detected | Red |
 
-### For Students — AttentionMonitor.app
+### For students
 
-1. Receive the `student/` folder from your teacher
-2. Double-click `student/dist/AttentionMonitor.app`
-   > First launch: Right-click → **Open** → **Open** (Gatekeeper bypass, one time only)
-3. Enter the **server address** your teacher shared (e.g. `your-server.up.railway.app`)
-4. Enter **your name**
-5. A small floating window appears — leave it running during class
+```bash
+pip3 install -r student/requirements.txt
+python3 student/student_client.py
+```
 
-The app uses your webcam locally. No video is sent anywhere.
+Enter the server address your teacher shared, then your name. A small window stays open during class. Video is processed on your computer and is not sent anywhere.
 
 **macOS:** The webcam can be shared, so the Attention Monitor and your meeting app (Zoom, Meet, Teams) can both use it simultaneously.  
 **Windows:** Only one app can hold the camera at a time — use OBS Virtual Camera so your meeting app uses the virtual feed and Attention Monitor uses the real one.
 
-### For Teachers — TeacherDashboard.app
+### For teachers
 
-1. Double-click `teacher/dist/TeacherDashboard.app`
-2. Enter your **server address** in the startup dialog (e.g. `your-server.up.railway.app`)
-3. Click **Connect** — the live dashboard opens automatically
+```bash
+python3 teacher/teacher_app.py
+```
 
-The dashboard connects to the online server — no local server needs to run. No terminal needed.
+Enter your server address and click **Connect**. The dashboard uses only the Python standard library.
 
 The dashboard shows a card per connected student, sorted by urgency (absent → not looking → present), and refreshes every 3 seconds. Use the **Clear All Students** button in the header to reset the list mid-session without restarting.
 
 ### Server API
 
-The server is deployed online (Railway) and exposes a plain HTTP/JSON API:
+`teacher/attention_server.py` is set up for Railway (`Procfile`, `nixpacks.toml`) and exposes a plain HTTP/JSON API:
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
@@ -117,120 +124,31 @@ The server is deployed online (Railway) and exposes a plain HTTP/JSON API:
 
 Because CORS headers are set on all responses, a browser-based dashboard or extension can call the API directly with no proxy needed.
 
-### Integration possibilities
-
-The student client can be replaced by:
-
-- A **browser extension** — uses `navigator.mediaDevices.getUserMedia()` and runs MediaPipe FaceMesh in-browser; works on Google Meet, Zoom Web, and Teams Web without any install
-- A **Zoom / Teams app** — embed the teacher dashboard as a side panel via the Zoom Apps SDK or Microsoft Teams Toolkit
-- An **LMS plugin** — POST to `/update` from any web client; embed the dashboard as an iframe in Moodle or Canvas
-
 ---
 
-## Requirements
-
-| Requirement | Version |
-|-------------|---------|
-| macOS | 12 Monterey or later |
-| Python | 3.9 or later |
-| Webcam | Any camera supported by macOS AVFoundation |
-
-```bash
-# Eye Strain Prevention app
-pip3 install -r requirements.txt
-
-# Student client
-pip3 install -r student/requirements.txt
-
-# Teacher dashboard (stdlib only — no extra packages)
-```
-
----
-
-## Installation
-
-```bash
-git clone https://github.com/sebeLonn/Irestrem.git
-cd Irestrem
-```
-
-To rebuild the macOS app bundles:
-
-```bash
-# Eye Strain Prevention
-python3 app_icon.py
-python3 setup.py py2app --alias
-
-# Student app
-cd student && python3 setup.py py2app --alias
-
-# Teacher app
-cd teacher && python3 setup.py py2app --alias
-```
-
----
-
-## Project Structure
+## Project structure
 
 ```
-Irestrem/
-│
-│  Eye Strain Prevention
-├── main.py               Entry point for the Irestrem app
-├── ui.py                 Tkinter GUI, camera pipeline, macOS menu bar
-├── detector.py           OpenCV face detection + pinhole distance estimation
-├── tracker.py            Session timing and break scheduling
-├── notifier.py           macOS / Linux / Windows notification dispatcher
-├── attention_monitor.py  Core gaze detection module (shared)
-├── app_icon.py           Programmatic icon generator (PNG + ICNS)
-├── setup.py              py2app build configuration
-├── requirements.txt      Python dependencies
-│
-│  Attention Monitor — Student Package
-├── student/
-│   ├── student_client.py      Student app — webcam → gaze → POST to server
-│   ├── attention_monitor.py   Core gaze detection module (copy)
-│   ├── setup.py               py2app build configuration
-│   ├── requirements.txt       opencv-python, numpy, certifi
-│   └── dist/
-│       └── AttentionMonitor.app   Double-clickable student app
-│
-│  Attention Monitor — Teacher Package
-├── teacher/
-│   ├── teacher_app.py         Launcher — enter server URL, opens dashboard
-│   ├── teacher_dashboard.py   Live student grid (Tkinter)
-│   ├── attention_server.py    Lightweight HTTP server
-│   ├── setup.py               py2app build configuration
-│   ├── requirements.txt       stdlib only
-│   └── dist/
-│       └── TeacherDashboard.app   Double-clickable teacher app
-│
-│  Shared
-├── CHANGELOG.md          Version history
-├── AppIcon.icns          App icon (all macOS sizes)
-├── AppIcon.png           App icon source (512 × 512 px)
-└── Irestrem.app/         macOS application bundle (Eye Strain Prevention)
+irestrem/            Eye health app
+  scheduler.py       Break timing (eye load)
+  metrics.py         Distance, blink and posture logic
+  vision.py          MediaPipe face measurement
+  camera.py          Camera thread
+  controller.py      Connects everything, no widgets
+  store.py           Settings and history
+  mac.py             Menu bar, sounds, full-screen level
+  ui/                Theme, widgets, windows, break screen
+student/, teacher/   Attention Monitor
+tools/make_icon.py   Draws the app icon
+irestrem.spec        App build configuration
+tests/               Tests for both tools
 ```
-
----
-
-## Dependencies
-
-| Package | Purpose | Used by |
-|---------|---------|---------|
-| `opencv-python` | Camera capture, face and eye detection | Irestrem, student client |
-| `numpy` | Frame manipulation | Irestrem, student client |
-| `Pillow` | PIL → ImageTk conversion, icon generation | Irestrem |
-| `pyobjc-framework-Cocoa` | macOS menu bar status item (NSStatusBar) | Irestrem |
-| `certifi` | SSL certificate bundle for HTTPS connections | Student client |
-
-The teacher-side server and dashboard use only Python standard library — no additional packages needed.
 
 ---
 
 ## Privacy
 
-**Eye Strain Prevention:** all video is processed in memory on your local machine. No frames, images, or data are written to disk or transmitted externally.
+**Irestrem:** video is processed in memory on your computer. Only numeric measurements are saved, and nothing is transmitted.
 
 **Attention Monitor:** no video is ever transmitted. Only a small JSON payload (`name`, `status`, `attention_score`, `away_duration_s`) is sent from each student to the server every 2 seconds. The server holds this data in memory only — nothing is written to disk. All data is lost when the server stops.
 
@@ -238,10 +156,10 @@ The teacher-side server and dashboard use only Python standard library — no ad
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for the full version history.
+See [CHANGELOG.md](CHANGELOG.md) for the full version history. Version 1.2 is available under the tag `eski-surum-v1.2`.
 
 ---
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License, see [LICENSE](LICENSE). `irestrem/assets/face_landmarker.task` is the Face Landmarker model from [Google MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker).

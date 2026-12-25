@@ -23,11 +23,12 @@ teacher/build/
 
 # PyInstaller
 *.spec
+!irestrem.spec
 
 # Shell launchers (replaced by .app bundles)
 *.command
 
-# Generated icons — recreate with: python3 app_icon.py
+# Generated icon, recreate with: python tools/make_icon.py
 AppIcon.icns
 student/AppIcon.icns
 teacher/AppIcon.icns
@@ -43,3 +44,8 @@ env/
 # IDE
 .vscode/
 .idea/
+
+# Local workspace notes and reports
+Testing.md
+output/
+.pytest_cache/
