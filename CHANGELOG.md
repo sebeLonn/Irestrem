@@ -4,6 +4,26 @@ All notable changes to this project are documented here.
 
 ---
 
+## [2.0.1] — 2026-12-25
+
+- Fixed a crash on first launch, right after answering the camera permission question.
+- Fixed the camera never starting after permission was granted.
+
+---
+
+## [2.0.0] — 2026-12-25
+
+### Irestrem (eye health app), rewritten
+- New burgundy and black interface built with Qt, in Turkish and English, with a menu bar countdown and full-screen breaks.
+- Breaks follow accumulated eye load. A short lean forward no longer triggers one, and time away from the desk pauses the clock.
+- MediaPipe Face Landmarker replaces Haar cascades. Blink rate and posture are new.
+- Calibration, settings and daily and weekly history are saved.
+- Self-contained `Irestrem.app` built with PyInstaller.
+
+Version 1.2 is kept under the git tag `eski-surum-v1.2`. The Attention Monitor is unchanged.
+
+---
+
 ## [1.2.0] — 2026-05-30
 
 ### Student client

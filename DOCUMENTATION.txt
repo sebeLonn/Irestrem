@@ -1,3 +1,6 @@
+NOTE: This document describes version 1.2. The eye health app was rewritten in 2.0, see README.md.
+The Attention Monitor sections still apply.
+
 ================================================================================
   IRESTREM — TECHNICAL DOCUMENTATION
   Version 1.2

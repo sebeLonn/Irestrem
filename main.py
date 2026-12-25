@@ -1,27 +1,27 @@
-"""
-Eye Guardian — screen-proximity eye-strain reminder app.
+"""Starts Irestrem: python main.py
 
-Usage:
-    python main.py
-
-Requirements:
-    pip install -r requirements.txt
+With --check it loads the camera and face modules, reports and exits. Use it to
+verify a fresh build without opening the camera.
 """
 
 import sys
 
 
-def main():
-    try:
-        from ui import IrestremApp
-    except ImportError as e:
-        print(f"Missing dependency: {e}")
-        print("Run:  pip install -r requirements.txt")
-        sys.exit(1)
+def check() -> int:
+    import numpy as np
 
-    app = IrestremApp()
-    app.run()
+    from irestrem.camera import CameraThread  # noqa: F401
+    from irestrem.mac import AVAILABLE
+    from irestrem.vision import FaceAnalyzer
+    analyzer = FaceAnalyzer()
+    analyzer.analyze(np.zeros((480, 640, 3), np.uint8), 1.0)
+    analyzer.close()
+    print(f'OK (macOS integration: {AVAILABLE})')
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    if '--check' in sys.argv:
+        sys.exit(check())
+    from irestrem.app import main
+    sys.exit(main())
