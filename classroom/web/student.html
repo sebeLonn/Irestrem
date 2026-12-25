@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sınıf Takibi</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/ui.css">
+<script type="module" src="/static/student.js"></script>
+</head>
+<body class="student" data-title="app_name">
+<header class="bar">
+  <span class="brand" data-t="app_name"></span>
+  <button type="button" class="quiet" data-lang-switch data-t="lang_switch"></button>
+</header>
+
+<main id="join" class="join" hidden>
+  <section class="join-form">
+    <h1 data-t="join_title"></h1>
+    <p class="lead" data-t="join_lead"></p>
+    <p id="insecure" class="notice" data-t="insecure" hidden></p>
+    <form id="join-form" novalidate>
+      <label for="code" data-t="code"></label>
+      <input id="code" class="code-input" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <label for="name" data-t="name"></label>
+      <input id="name" maxlength="40" autocomplete="off" aria-describedby="name-hint">
+      <p id="name-hint" class="hint" data-t="name_hint"></p>
+      <label class="check"><input id="consent" type="checkbox"><span data-t="consent"></span></label>
+      <p id="join-error" class="error" role="alert"></p>
+      <button class="primary" data-t="join"></button>
+    </form>
+  </section>
+  <section class="know">
+    <h2 data-t="know_title"></h2>
+    <h3 data-t="know_measured"></h3><p data-t="know_measured_text"></p>
+    <h3 data-t="know_seen"></h3><p data-t="know_seen_text"></p>
+    <div id="example"></div>
+    <h3 data-t="know_not"></h3><p data-t="know_not_text"></p>
+    <h3 data-t="know_kept"></h3><p data-t="know_kept_text"></p>
+    <p class="choice" data-t="know_choice"></p>
+  </section>
+</main>
+
+<main id="session" class="session" hidden>
+  <h1 id="class-title"></h1>
+  <div class="mirror"><video id="video" playsinline muted></video><span id="mirror-mark"></span></div>
+  <section id="setup" aria-live="polite">
+    <h2 id="setup-title"></h2>
+    <p id="setup-text"></p>
+    <button type="button" id="retry" class="primary" data-t="retry" hidden></button>
+  </section>
+  <section id="live" hidden>
+    <h2 data-t="teacher_sees"></h2>
+    <div id="mine"></div>
+    <p id="live-error" class="error" role="alert"></p>
+    <div class="row">
+      <button type="button" id="pause" class="primary"></button>
+      <button type="button" id="recalibrate" data-t="recalibrate"></button>
+    </div>
+    <p class="hint" data-t="keep_open"></p>
+  </section>
+  <button type="button" id="leave" class="quiet leave" data-t="leave"></button>
+</main>
+
+<main id="done" class="done" hidden>
+  <h1 id="done-title"></h1>
+  <p id="done-text"></p>
+  <button type="button" id="again" class="primary" data-t="join_again"></button>
+</main>
+</body>
+</html>

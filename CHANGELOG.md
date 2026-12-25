@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 
 ---
 
+## Unreleased
+
+### Class Monitor (classroom demo), rewritten
+- Runs in the browser: students join with a link and a class code, and the teacher page needs no app.
+- New turquoise and white interface in Turkish and English, with a chart over the lesson.
+- Teacher sign-in, a random code per class, and a private key per student. Students with the same name no longer overwrite each other.
+- MediaPipe replaces Haar cascades, with a short adjustment at the start. Eye direction now counts too.
+- Students see what is measured, must agree before joining, and can pause or leave. Leaving deletes their record.
+- A silent connection no longer blocks the server.
+- The old desktop apps in `student/` and `teacher/` are removed. They remain under the tag `eski-surum-v1.2`.
+
+---
+
 ## [2.0.2] — 2026-12-25
 
 - First ready-made download: a `.dmg` for Apple Silicon Macs with macOS 15 or later.

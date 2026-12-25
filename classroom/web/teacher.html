@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sınıf Takibi</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/ui.css">
+<script type="module" src="/static/teacher.js"></script>
+</head>
+<body class="teacher" data-title="app_name">
+<header class="bar">
+  <button type="button" id="back" class="quiet" hidden>← <span data-t="back"></span></button>
+  <span class="brand" data-t="app_name"></span>
+  <button type="button" class="quiet" data-lang-switch data-t="lang_switch"></button>
+  <button type="button" id="logout" class="quiet" data-t="logout" hidden></button>
+</header>
+
+<main id="login" class="narrow" hidden>
+  <h1 data-t="login_title"></h1>
+  <p class="lead" data-t="login_lead"></p>
+  <form id="login-form" novalidate>
+    <label for="password" data-t="password"></label>
+    <input id="password" type="password" autocomplete="current-password">
+    <p id="login-error" class="error" role="alert"></p>
+    <button class="primary" data-t="login"></button>
+  </form>
+</main>
+
+<main id="classes" class="narrow" hidden>
+  <h1 data-t="classes_title"></h1>
+  <ul id="class-list"></ul>
+  <p id="no-classes" class="lead" data-t="no_classes" hidden></p>
+  <form id="new-form" novalidate>
+    <h2 data-t="new_class"></h2>
+    <label for="title" data-t="class_title"></label>
+    <input id="title" maxlength="60" autocomplete="off" data-t-placeholder="class_placeholder">
+    <p id="new-error" class="error" role="alert"></p>
+    <button class="primary" data-t="start_class"></button>
+  </form>
+</main>
+
+<main id="board" hidden>
+  <section class="top">
+    <div>
+      <h1 id="board-title"></h1>
+      <p id="board-time"></p>
+    </div>
+    <div class="invite" id="invite">
+      <span data-t="class_code"></span>
+      <strong id="board-code"></strong>
+      <button type="button" id="copy" data-t="copy_link"></button>
+    </div>
+    <button type="button" id="end" class="ghost"></button>
+  </section>
+  <p id="board-note" class="notice" role="status" hidden></p>
+  <p id="board-error" class="notice warn" role="alert" hidden></p>
+
+  <section class="overview">
+    <div class="now">
+      <p class="hero"><strong id="hero-number"></strong><span id="hero-text"></span></p>
+      <div id="split" class="split" aria-hidden="true"></div>
+      <ul id="legend" class="legend"></ul>
+    </div>
+    <figure class="timeline">
+      <figcaption data-t="timeline"></figcaption>
+      <div id="chart"></div>
+    </figure>
+  </section>
+
+  <section class="students">
+    <div class="students-head">
+      <h2 data-t="students"></h2>
+      <label for="sort" data-t="sort"></label>
+      <select id="sort">
+        <option value="name" data-t="sort_name"></option>
+        <option value="attention" data-t="sort_attention"></option>
+      </select>
+    </div>
+    <div id="nobody" class="empty" hidden><h3 data-t="nobody"></h3><p data-t="nobody_hint"></p></div>
+    <div id="grid" class="grid"></div>
+    <p class="hint" data-t="caveat"></p>
+  </section>
+</main>
+</body>
+</html>

@@ -5,7 +5,7 @@
 Two separate tools:
 
 1. **Irestrem** (`irestrem/`): measures how you sit at the screen and gives your eyes a break in time
-2. **Attention Monitor** (`student/`, `teacher/`): classroom attention tracking, still at version 1.2
+2. **Class Monitor** (`classroom/`): a classroom attention demo that runs in the browser
 
 ---
 
@@ -79,69 +79,62 @@ tools/build_release.sh                   # build dist/release/Irestrem-<version>
 
 ---
 
-## Part 2: Attention Monitor
+## Part 2: Class Monitor, classroom attention demo
 
-> **Prototype, not ready for real classes.** The server has no login: anyone who knows its address can read or clear the student list. Attention tracking in schools may also be restricted where you live, so check local rules first.
+> **For demos with volunteers, not for real lessons.** Germany's Bundesnetzagentur lists "an AI system that monitors the attention of students and/or teachers" as an [example of a practice prohibited by the EU AI Act](https://bundesnetzagentur.de/EN/Areas/Digitalisation/AI/08_ProhibitedPractices/start.html). Each case is judged on its own, so get legal advice before any use in a school. The result is an estimate and must not be used for grading.
 
-A lightweight classroom attention tracking system that works alongside any video conferencing app (Zoom, Google Meet, Microsoft Teams). Students run a small app that watches the webcam locally; the teacher sees a live dashboard showing each student's gaze status. No video is ever transmitted — only a tiny JSON status update every 2 seconds.
+Students open a link, enter a class code and their name, and allow the camera. The teacher sees a live card for each of them. Nobody installs anything. The interface is in Turkish and English.
 
-The system is split into two separate packages so students only receive what they need and never see the teacher's server or dashboard.
+<img src="docs/screenshots/class-board.png" width="720" alt="Teacher page: how many students look at the screen, a chart over the lesson, and a card per student">
 
-### How It Works
+<img src="docs/screenshots/class-join.png" width="720" alt="Join page: the form on the left, and what is measured and shown to the teacher on the right">
 
-```
-Student machine                       Cloud (Railway)           Teacher machine
-───────────────                       ───────────────           ───────────────
-Webcam → student_client.py            attention_server          teacher_app.py
-  │  (OpenCV face + eye detection)    (HTTPS, always on)    ┌── Enter server URL
-  │  gaze_status, attention_score           │  GET /students │   on launch
-  └──── POST /update (JSON, HTTPS) ────────►│               ─┘
-        (no video, ~200 bytes/req)           └──────────────►  teacher_dashboard
-                                                               (Tkinter grid)
-```
+*Screenshots show sample data.*
 
-### Gaze States
+### Try it on one computer
 
-| Status | Meaning | Card colour |
-|--------|---------|-------------|
-| `present` | Face visible, eyes detected, facing screen | Green |
-| `looking_away` | Face visible but head turned | Orange |
-| `absent` | No face detected | Red |
-
-### For students
+You need Python 3 and nothing else.
 
 ```bash
-pip3 install -r student/requirements.txt
-python3 student/student_client.py
+python3 -m classroom
 ```
 
-Enter the server address your teacher shared, then your name. A small window stays open during class. Video is processed on your computer and is not sent anywhere.
+The teacher page opens in your browser and the password is printed in the terminal. Start a class, then open the student link in a second window.
 
-**macOS:** The webcam can be shared, so the Attention Monitor and your meeting app (Zoom, Meet, Teams) can both use it simultaneously.  
-**Windows:** Only one app can hold the camera at a time — use OBS Virtual Camera so your meeting app uses the virtual feed and Attention Monitor uses the real one.
+To choose your own password, set `CLASSROOM_PASSWORD` (at least 10 characters) before starting.
 
-### For teachers
+### Let other computers join
+
+Browsers open the camera only on `localhost` or over HTTPS, so other computers need an HTTPS address. For a test, a temporary [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) gives you one without an account:
 
 ```bash
-python3 teacher/teacher_app.py
+brew install cloudflared
+cloudflared tunnel --url http://localhost:8765
 ```
 
-Enter your server address and click **Connect**. The dashboard uses only the Python standard library.
+Open the printed address with `/teacher` at the end and copy the student link from there. Traffic passes through Cloudflare, including names and states. Class Monitor is also set up for Railway (`Procfile`, `nixpacks.toml`). Set `CLASSROOM_PASSWORD` there.
 
-The dashboard shows a card per connected student, sorted by urgency (absent → not looking → present), and refreshes every 3 seconds. Use the **Clear All Students** button in the header to reset the list mid-session without restarting.
+### What the teacher sees
 
-### Server API
+| State | Meaning |
+|-------|---------|
+| Looking at screen | Head and eyes point at the screen |
+| Looking elsewhere | Turned away, looking down, or eyes closed for 2 seconds |
+| No face visible | No face for 3 seconds |
+| Measuring paused | The student paused, or is still setting up |
+| Cannot measure | The camera delivers no pictures, for example in a sleeping tab |
+| No connection | Nothing received for 10 seconds |
 
-`teacher/attention_server.py` is set up for Railway (`Procfile`, `nixpacks.toml`) and exposes a plain HTTP/JSON API:
+Paused and unmeasured time never counts against a student. Someone taking notes or using a second screen shows as looking elsewhere.
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/update` | POST | Register or update a student's status |
-| `/students` | GET | Return all current student statuses |
-| `/status` | GET | Server health check (student count + uptime) |
-| `/clear` | GET | Remove all students from memory |
+Measurement uses MediaPipe Face Landmarker, 5 times a second, in the student's browser. A three second adjustment at the start accounts for where the camera stands.
 
-Because CORS headers are set on all responses, a browser-based dashboard or extension can call the API directly with no proxy needed.
+### How it is protected
+
+- The teacher signs in with a password. Each class has its own random code, and each student gets a private key, so nobody can report for someone else.
+- Two students with the same name stay separate: "Ali" and "Ali (2)".
+- Students see what is measured before joining, must agree to it, and see their own card exactly as the teacher does. They can pause or leave at any time.
+- A student's browser reports its own state, so a determined student can fake it.
 
 ---
 
@@ -157,7 +150,10 @@ irestrem/            Eye health app
   store.py           Settings and history
   mac.py             Menu bar, sounds, full-screen level
   ui/                Theme, widgets, windows, break screen
-student/, teacher/   Attention Monitor
+classroom/           Class Monitor
+  core.py            Classes, students and time keeping
+  server.py          Web server and sign-in
+  web/               Student and teacher pages, MediaPipe for the browser
 tools/               Icon, release build and its checks
 irestrem.spec        App build configuration
 tests/               Tests for both tools
@@ -169,7 +165,7 @@ tests/               Tests for both tools
 
 **Irestrem:** video is processed in memory on your computer. Only numeric measurements are saved, and nothing is transmitted.
 
-**Attention Monitor:** no video is ever transmitted. Only a small JSON payload (`name`, `status`, `attention_score`, `away_duration_s`) is sent from each student to the server every 2 seconds. The server holds this data in memory only — nothing is written to disk. All data is lost when the server stops.
+**Class Monitor:** video is processed in the student's browser and never sent. The server receives the name and one of the states above, about every 3 seconds, and keeps them in memory only. Leaving a class deletes the student's record at once. A class is deleted at most an hour after it ends, and it ends by itself after 8 hours. MediaPipe's browser version tries to send usage metrics to Google. The pages block this, along with every other outside connection.
 
 ---
 
@@ -181,4 +177,4 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history. Version 1.2 is av
 
 ## License
 
-MIT License, see [LICENSE](LICENSE). `irestrem/assets/face_landmarker.task` is the Face Landmarker model from [Google MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker). The app includes Qt for Python under the LGPL, see [licenses/Qt](licenses/Qt/README.txt). All license texts are inside the app under `Contents/Resources/licenses`.
+MIT License, see [LICENSE](LICENSE). `irestrem/assets/face_landmarker.task` is the Face Landmarker model from [Google MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker). `classroom/web/vendor/mediapipe` is MediaPipe Tasks Vision 1.5.0 under the Apache License 2.0. The app includes Qt for Python under the LGPL, see [licenses/Qt](licenses/Qt/README.txt). All license texts are inside the app under `Contents/Resources/licenses`.
