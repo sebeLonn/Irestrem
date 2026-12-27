@@ -1,1 +1,1 @@
-web: python teacher/attention_server.py --port $PORT
+web: python -m classroom --host 0.0.0.0 --port $PORT
