@@ -115,6 +115,8 @@ form .primary { width: 100%; margin-top: .4rem; padding: .8rem; }
 #mirror-mark svg { width: 56px; height: 56px; }
 #setup { min-height: 7rem; }
 #setup p { color: var(--muted); margin: .3rem 0 1rem; }
+#dots { position: fixed; inset: 0; z-index: 10; background: #fff; cursor: none; }
+#dot { position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: radial-gradient(var(--ink) 0 4px, var(--turquoise) 5px); transition: left .3s, top .3s; }
 #live h2 { margin-bottom: .6rem; }
 .row { display: flex; gap: .6rem; }
 .row button { flex: 1; padding-inline: .5rem; }

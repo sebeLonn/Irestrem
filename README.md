@@ -119,7 +119,7 @@ Open the printed address with `/teacher` at the end and copy the student link fr
 | State | Meaning |
 |-------|---------|
 | Looking at screen | Head and eyes point at the screen |
-| Looking elsewhere | Turned away, looking down, or eyes closed for 2 seconds |
+| Looking elsewhere | Head or eyes point away from the screen, or eyes are closed, for about 2 seconds |
 | No face visible | No face for 3 seconds |
 | Measuring paused | The student paused, or is still setting up |
 | Cannot measure | The camera delivers no pictures, for example because the computer sleeps |
@@ -127,7 +127,7 @@ Open the printed address with `/teacher` at the end and copy the student link fr
 
 Paused and unmeasured time never counts against a student. Someone taking notes or using a second screen shows as looking elsewhere.
 
-Measurement uses MediaPipe Face Landmarker, 5 times a second, in the student's browser, also while another tab is in front. A three second adjustment at the start accounts for where the camera stands.
+Measurement uses MediaPipe Face Landmarker, 5 times a second, in the student's browser, also while another tab is in front. Head and eye direction are added up. At the start each student follows a dot to the corners of the screen for 9 seconds, which adjusts the measurement to their eyes, screen and camera.
 
 ### How it is protected
 

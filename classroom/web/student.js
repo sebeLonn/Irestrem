@@ -6,18 +6,22 @@ import { errorText, startI18n, t } from './i18n.js';
 const REPORT_MS = 3000;
 const CHANGE_MS = 1000;       // a new state is sent sooner, but not more often than this
 const STALE_MS = 3000;        // no new camera frame for this long means "cannot measure"
-const CALIBRATE_MS = 3000;
+// The dot of the adjustment: the middle first, then the corners. left and up are 1.
+const POINTS = [[0, 0], [1, 1], [-1, 1], [-1, -1], [1, -1]];
+const POINT_MS = 1700;
+const SETTLE_MS = 600;        // the eyes need this long to arrive at a new point
 const WORKER_QUIET_MS = 1000; // without pictures from the worker, read the <video>
 const $ = (id) => document.getElementById(id);
 
 const video = $('video');
 const session = load();       // { token, base }, kept for a page reload in this tab
-let phase = 'join';           // join, preparing, calibrating, problem, live, paused, done
+let phase = 'join';           // join, preparing, ready, calibrating, problem, live, paused, done
 let problem = null;
 let landmarker = null;
 let stream = null;
 let tracker = null;
-let samples = [];
+let samples = [];             // one list for each point of the adjustment
+let unfollowed = 0;
 let phaseSince = 0;
 let state = 'paused';
 let answer = null;
@@ -61,10 +65,11 @@ function draw() {
   $('recalibrate').hidden = phase === 'paused';
   $('live-error').textContent = report.failed ? t('connection_lost') : '';
 
-  const calibrating = phase === 'calibrating';
-  $('setup-title').textContent = phase === 'problem' ? '' : t(calibrating ? 'calibrating' : 'preparing');
-  $('setup-text').textContent = phase === 'problem' ? t(problem) : t(calibrating ? 'calibrating_hint' : 'preparing_hint');
+  $('dots').hidden = phase !== 'calibrating';
+  $('setup-title').textContent = phase === 'problem' ? '' : t(phase === 'ready' ? 'ready' : 'preparing');
+  $('setup-text').textContent = phase === 'problem' ? t(problem) : t(phase === 'ready' ? 'ready_hint' : 'preparing_hint');
   $('retry').hidden = phase !== 'problem';
+  $('adjust').hidden = phase !== 'ready';
   const mark = stream ? null : phase === 'paused' ? 'paused' : 'unknown';
   $('mirror-mark').innerHTML = mark ? ICONS[mark] : '';
   if (doneKeys) {
@@ -87,6 +92,7 @@ function fail(key) {
 }
 
 function finish(name, text = `${name}_text`) {
+  leaveFullscreen();
   stopCamera();
   delete session.token;
   delete session.base;
@@ -182,14 +188,53 @@ async function startCamera() {
   }
   if (cancelled()) return;
   frame = { time: -1, at: performance.now() };
-  if (session.base) startMeasuring();
-  else startCalibrating();
+  if (session.base?.gain) startMeasuring();
+  else go('ready');
 }
 
-function startCalibrating() {
-  samples = [];
+/** Needs a click, browsers allow full screen only then. */
+async function startCalibrating() {
   state = 'paused';
+  try {
+    await document.documentElement.requestFullscreen();
+    await new Promise((resolve) => setTimeout(resolve, 500));   // the browser's own message and animation
+  } catch { /* the middle alone still works, see finishCalibrating */ }
+  if (!stream) return;
+  samples = POINTS.map(() => []);
+  moveDot(0);
   go('calibrating');
+}
+
+function moveDot(point) {
+  const [left, up] = POINTS[point];
+  $('dot').style.left = `${50 - 46 * left}%`;
+  $('dot').style.top = `${50 - 45 * up}%`;
+}
+
+function calibrateStep(now, sample) {
+  // Corners of a small window say nothing about the edges of the screen.
+  const points = document.fullscreenElement ? POINTS.length : 1;
+  const point = Math.floor((now - phaseSince) / POINT_MS);
+  if (point >= points) return finishCalibrating(points);
+  moveDot(point);
+  if (sample && (now - phaseSince) % POINT_MS > SETTLE_MS) samples[point].push(sample);
+}
+
+function finishCalibrating(points) {
+  const corners = POINTS.slice(1, points).map(([yaw, pitch], i) => ({ yaw, pitch, samples: samples[i + 1] }));
+  const { base, followed } = calibrate(samples[0], corners);
+  leaveFullscreen();
+  if (!base) return fail('calibrate_failed');
+  // After a second try the usual values have to do.
+  if (corners.length && !followed && ++unfollowed < 2) return fail('calibrate_unfollowed');
+  unfollowed = 0;
+  session.base = base;
+  save();
+  startMeasuring();
+}
+
+function leaveFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
 function startMeasuring() {
@@ -209,7 +254,8 @@ function readFrame(now) {
   }
   frame = { time: video.currentTime, at: now };
   try {
-    return toSample(landmarker.detectForVideo(source, now));
+    const aspect = source === video ? video.videoWidth / video.videoHeight : source.width / source.height;
+    return toSample(landmarker.detectForVideo(source, now), aspect);
   } catch (error) {
     console.error(error);
     return undefined;
@@ -221,14 +267,8 @@ function readFrame(now) {
 function measure(now) {
   const quiet = now - frame.at > STALE_MS;
   const sample = readFrame(now);
-  if (phase === 'calibrating') {
-    if (sample) samples.push(sample);
-    if (now - phaseSince < CALIBRATE_MS) return;
-    session.base = calibrate(samples);
-    if (!session.base) return fail('calibrate_failed');
-    save();
-    startMeasuring();
-  } else if (quiet) {
+  if (phase === 'calibrating') calibrateStep(now, sample);
+  else if (quiet) {
     // Frames stopped: a hidden tab or a sleeping computer, not an absent student.
     tracker.reset();
     state = 'unknown';
@@ -294,6 +334,11 @@ $('join-form').addEventListener('submit', async (event) => {
 
 $('retry').addEventListener('click', startCamera);
 $('recalibrate').addEventListener('click', startCalibrating);
+$('adjust').addEventListener('click', startCalibrating);
+document.addEventListener('fullscreenchange', () => {
+  // Escape during the adjustment
+  if (!document.fullscreenElement && phase === 'calibrating') go(session.base?.gain ? 'live' : 'ready');
+});
 $('pause').addEventListener('click', () => {
   if (phase === 'paused') return startCamera();
   stopCamera();

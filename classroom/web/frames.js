@@ -1,6 +1,6 @@
 // Reads camera pictures in a worker. A <video> can stand still while its tab is
 // in the background, this keeps going. Pictures go to the page and nowhere else.
-const EVERY_MS = 180;
+const EVERY_MS = 120;
 let track = null;
 let reader = null;
 
