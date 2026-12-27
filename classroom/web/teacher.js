@@ -121,7 +121,7 @@ function drawBoard() {
   const { students, ended } = board;
   $('board-title').textContent = board.title;
   $('board-time').textContent = duration(board.elapsed_s);
-  $('board-code').textContent = `${board.code.slice(0, 3)} ${board.code.slice(3)}`;
+  $('board-code').textContent = board.code;
   $('invite').hidden = ended;
   $('end').textContent = t(ended ? 'delete_class' : 'end_class');
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -229,16 +229,19 @@ $('end').addEventListener('click', () => act($('end'), null, async () => {
     await poll();
   }
 }));
-$('copy').addEventListener('click', async () => {
-  const url = `${location.origin}/?code=${board.code}`;
-  try {
-    await navigator.clipboard.writeText(url);
-    $('copy').textContent = t('copied');
-    setTimeout(() => { $('copy').textContent = t('copy_link'); }, 2000);
-  } catch {
-    alert(t('copy_failed', { url }));
-  }
-});
+function copyButton(button, label, value) {
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(value());
+      button.textContent = t('copied');
+      setTimeout(() => { button.textContent = t(label); }, 2000);
+    } catch {
+      alert(t('copy_failed', { text: value() }));
+    }
+  });
+}
+copyButton($('copy-code'), 'copy_code', () => board.code);
+copyButton($('copy-link'), 'copy_link', () => `${location.origin}/?code=${board.code}`);
 
 window.addEventListener('hashchange', route);
 startI18n(() => {

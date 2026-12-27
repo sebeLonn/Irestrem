@@ -235,7 +235,7 @@ def test_silent_connections_do_not_block_others(server):
 
 
 def test_pages_and_face_model_are_served(server):
-    for path in ('/', '/teacher', '/static/ui.css', '/static/face_landmarker.task',
+    for path in ('/', '/teacher', '/static/ui.css', '/static/frames.js', '/static/face_landmarker.task',
                  '/static/vendor/mediapipe/vision_wasm_internal.wasm'):
         status, body, headers = call(server, 'GET', path)
         assert status == 200 and body

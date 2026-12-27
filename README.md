@@ -122,12 +122,12 @@ Open the printed address with `/teacher` at the end and copy the student link fr
 | Looking elsewhere | Turned away, looking down, or eyes closed for 2 seconds |
 | No face visible | No face for 3 seconds |
 | Measuring paused | The student paused, or is still setting up |
-| Cannot measure | The camera delivers no pictures, for example in a sleeping tab |
+| Cannot measure | The camera delivers no pictures, for example because the computer sleeps |
 | No connection | Nothing received for 10 seconds |
 
 Paused and unmeasured time never counts against a student. Someone taking notes or using a second screen shows as looking elsewhere.
 
-Measurement uses MediaPipe Face Landmarker, 5 times a second, in the student's browser. A three second adjustment at the start accounts for where the camera stands.
+Measurement uses MediaPipe Face Landmarker, 5 times a second, in the student's browser, also while another tab is in front. A three second adjustment at the start accounts for where the camera stands.
 
 ### How it is protected
 

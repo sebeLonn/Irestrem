@@ -7,6 +7,7 @@ const REPORT_MS = 3000;
 const CHANGE_MS = 1000;       // a new state is sent sooner, but not more often than this
 const STALE_MS = 3000;        // no new camera frame for this long means "cannot measure"
 const CALIBRATE_MS = 3000;
+const WORKER_QUIET_MS = 1000; // without pictures from the worker, read the <video>
 const $ = (id) => document.getElementById(id);
 
 const video = $('video');
@@ -21,6 +22,9 @@ let phaseSince = 0;
 let state = 'paused';
 let answer = null;
 let frame = { time: -1, at: 0 };
+let frames = null;            // worker that reads the camera, see frames.js
+let picture = null;           // its newest picture, not measured yet
+let pictureAt = -Infinity;
 let report = { at: 0, state: null, busy: false, failed: false };
 let doneKeys = null;
 
@@ -109,6 +113,38 @@ function stopCamera() {
   for (const track of stream?.getTracks() ?? []) track.stop();
   stream = null;
   video.srcObject = null;
+  frames?.postMessage('stop');
+  frames = null;
+  picture?.close();
+  picture = null;
+  pictureAt = -Infinity;
+}
+
+/** Starts the picture worker. Browsers without support keep using the <video>. */
+function startFrames(track) {
+  const worker = new Worker('/static/frames.js');
+  worker.addEventListener('message', ({ data }) => {
+    if (frames !== worker) return data.close();
+    picture?.close();
+    picture = data;
+    pictureAt = performance.now();
+    tick();
+  });
+  worker.addEventListener('error', (event) => event.preventDefault());
+  let copy = null;
+  try {
+    if ('MediaStreamTrackProcessor' in window) {
+      const { readable } = new MediaStreamTrackProcessor({ track });
+      worker.postMessage({ readable }, [readable]);
+    } else {
+      copy = track.clone();
+      worker.postMessage({ track: copy }, [copy]);
+    }
+    frames = worker;
+  } catch {
+    copy?.stop();
+    worker.terminate();
+  }
 }
 
 async function startCamera() {
@@ -136,6 +172,7 @@ async function startCamera() {
   stream.getVideoTracks()[0].addEventListener('ended', () => { if (stream === opened) fail('camera_busy'); });
   video.srcObject = stream;
   video.play().catch(() => {});
+  startFrames(stream.getVideoTracks()[0]);
   try {
     landmarker ??= await loadLandmarker();
   } catch (error) {
@@ -163,13 +200,21 @@ function startMeasuring() {
 
 /** Reads the newest camera frame. Returns undefined when there is none. */
 function readFrame(now) {
-  if (video.readyState < 2 || video.currentTime === frame.time) return undefined;
+  let source = picture;
+  picture = null;
+  if (!source) {
+    if (now - pictureAt < WORKER_QUIET_MS) return undefined;
+    if (video.readyState < 2 || video.currentTime === frame.time) return undefined;
+    source = video;
+  }
   frame = { time: video.currentTime, at: now };
   try {
-    return toSample(landmarker.detectForVideo(video, now));
+    return toSample(landmarker.detectForVideo(source, now));
   } catch (error) {
     console.error(error);
     return undefined;
+  } finally {
+    if (source !== video) source.close();
   }
 }
 
@@ -215,10 +260,14 @@ async function send(now) {
   draw();
 }
 
-new Worker('/static/ticker.js').addEventListener('message', () => {
+function tick() {
   const now = performance.now();
   if (phase === 'calibrating' || phase === 'live') measure(now);
   if (session.token) send(now);
+}
+new Worker('/static/ticker.js').addEventListener('message', tick);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && stream) video.play().catch(() => {});   // Safari pauses the preview
 });
 
 // ── Buttons ─────────────────────────────────────────────────────────────────
